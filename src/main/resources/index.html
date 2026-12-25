@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muse 接力 · 邀请码互助池</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f7f7f0;color:#173d33;font:16px/1.65 "Microsoft YaHei",sans-serif;max-width:1050px;padding:0 24px}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:25px 0;border-bottom:1px solid #ccd5ca}b{font-size:21px}span,small,footer,p{font-size:14px;color:#526b61}a{color:inherit;text-decoration:none}main,article{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}main{padding:64px 0}h1{font-size:clamp(38px,5vw,60px);line-height:1.24;letter-spacing:-2px;margin:20px 0}em{font-style:normal;color:#148257}h2{margin:0;font-size:22px}section{background:white;border:1px solid #dce2d7;padding:28px;border-radius:22px}#card{background:#133f33;color:white;position:relative;overflow:hidden;padding:32px}#card:after{content:"";position:absolute;right:-60px;top:-95px;width:190px;height:190px;border:20px double #2a584a;border-radius:50%;pointer-events:none}#card small,#card span{color:#c8ded4}#ticket{font:bold clamp(24px,3.5vw,36px) monospace;letter-spacing:2px;text-align:center;padding:34px 0;border-bottom:1px dashed #659181;margin-bottom:22px;overflow-wrap:anywhere}button,input{font:inherit;border:0;border-radius:12px;padding:13px;width:100%}button{background:#bafb83;color:#143d30;font-weight:bold;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.6}input{border:1px solid #bbcbbd;margin:16px 0 10px}#share button{background:#173f33;color:white}#feedback button{font-size:14px;background:#2d594c;color:white;margin-top:10px;padding:10px 2px}#feedback[hidden]{display:none}#tip{display:block;margin-top:12px;text-align:center}article{align-items:stretch;gap:20px}#recent{padding-top:14px}#recent div{border-top:1px solid #e1e6dd;padding:6px 0}details{margin:24px 0}summary{cursor:pointer}footer{border-top:1px solid #ccd5ca;padding:20px 0;font-size:12px}.pill{background:#e4efdb;border-radius:30px;padding:7px 14px;color:#216145}strong{font-size:22px}output{display:block;color:#23704f;margin-top:8px}
+@media(max-width:760px){main,article{grid-template-columns:1fr;gap:18px}main{padding:32px 0 18px}body{padding:0 16px}section,#card{padding:22px}header{padding:16px 0}b{font-size:18px}}
+</style>
+<header><b>✳ Muse 接力</b><a href="#share" class="pill">＋ 分享邀请码</a></header>
+<main><div><span class="pill">纯公益互助 · 免费免登录</span><h1>领一个邀请码，<br><em>把机会传下去。</em></h1><p>在 Muse 里试用后，回来告诉大家结果。<br>每个码轮流发放，站长和大家一样排队。</p>
+<strong id="count">—</strong> 个空闲码　 · 　<strong id="success">—</strong> 次成功反馈</div>
+<section id="card"><div class="line"><b>Muse 邀请码</b><small id="timer">每次保留 3 分钟</small></div><div id="ticket">· · · · · ·</div><button id="claim">领取邀请码 →</button>
+<div id="feedback" class="line" hidden><button data-r="ok">兑换成功</button><button data-r="bad">码已失效</button><button data-r="skip">暂不使用</button></div>
+<small id="tip" role="status">正在查看码池…</small></section></main>
+<article><section id="share"><h2>分享你的邀请码</h2><form><input aria-label="邀请码" placeholder="4–12 位英文字母或数字" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required autocomplete="off"><button>放入互助池</button></form><output></output><small>只填写邀请码，请勿提交密码或验证码。</small></section>
+<section><div class="line"><h2>最近兑换成功</h2><span>已隐藏部分字符</span></div><div id="recent"></div></section></article>
+<details><summary>如何分配邀请码？</summary><p>新码从队尾开始排。每次发出队首符合条件的码，再将它移到队尾。正在保留的码会被临时跳过。所有码权重相同，分享和反馈都不会带来插队机会。同一浏览器会跳过自己提交的码和过去 24 小时领过的码。领取后保留 3 分钟，超时自动释放。</p><p>请仅在明确提示邀请码无效或用完时选择失效。连续两次失效反馈会暂停分发，加入或最近成功后 14 天无成功反馈的码也会退出。空闲数量包含你本人不能领取的码。</p></details>
+<footer>独立社区项目，与 Muse 或 Meta 无官方关联。兑换结果以应用内提示为准。<a href="#">回到顶部 ↑</a></footer>
+<script>
+const $=s=>document.querySelector(s),btn=$('#claim'),tip=$('#tip'),feed=$('#feedback')
+let current=null,until=0
+async function api(path,data={}){
+ const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!res.ok)throw Error('服务暂不可用，请刷新页面')
+ const out=await res.json();if(out.error)throw Error(out.error);return out
+}
+async function refresh(){
+ try{const s=await api('status')
+ $('#count').textContent=s.count;$('#success').textContent=s.success
+ $('#recent').replaceChildren(...s.recent.map(code=>{let d=document.createElement('div');d.className='line';d.textContent=code;let t=document.createElement('span');t.textContent='✓ 用户反馈成功';d.append(t);return d}))
+ if(!s.recent.length)$('#recent').textContent='还没有成功反馈，等第一位朋友来接力。'
+ if(!current && tip.textContent==='正在查看码池…')tip.textContent=s.count?'领码后请及时兑换':'码池暂空，欢迎分享第一枚邀请码'
+ }catch(e){tip.textContent=e.message}
+}
+function clearClaim(msg){current=null;feed.hidden=true;btn.textContent='领取邀请码 →';$('#timer').textContent='每次保留 3 分钟';$('#ticket').textContent='· · · · · ·';tip.textContent=msg;refresh()}
+btn.onclick=async()=>{
+ if(current){try{await navigator.clipboard.writeText(current.code);tip.textContent='已复制，请去 Muse 兑换'}catch{tip.textContent='请长按或选中邀请码手动复制'}return}
+ btn.disabled=true
+ try{current=await api('claim');until=Date.now()+current.left*1000;$('#ticket').textContent=current.code;feed.hidden=false;btn.textContent='复制邀请码';tip.textContent='兑换后请在倒计时结束前反馈';refresh()}catch(e){tip.textContent=e.message}finally{btn.disabled=false}
+}
+setInterval(()=>{if(current){const left=Math.ceil((until-Date.now())/1000);if(left<=0)clearClaim('保留时间已结束');else $('#timer').textContent='剩余 '+left+' 秒'}},500)
+feed.onclick=async e=>{if(!current||!e.target.dataset.r)return
+try{const r=await api('report',{ticket:current.ticket,result:e.target.dataset.r});clearClaim(r.message)}catch(err){tip.textContent=err.message}}
+$('form').onsubmit=async e=>{e.preventDefault();try{const r=await api('add',{code:$('input').value});$('output').textContent=r.message;$('input').value='';if(!current)tip.textContent='已更新，自己分享的码留给其他人';refresh()}catch(err){$('output').textContent=err.message}}
+refresh();setInterval(refresh,15000)
+</script></html>

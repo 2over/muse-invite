@@ -1,0 +1,16 @@
+# 云 MySQL 数据源
+spring:
+  datasource:
+    username: "root"
+    password: "XIEHAOxh123@"
+    url: "jdbc:mysql://39.105.100.38:13305/token_intelligence?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC"
+    driver-class-name: "com.mysql.cj.jdbc.Driver"
+    type: "com.alibaba.druid.pool.DruidDataSource"
+    druid:
+      initial-size: 5
+      min-idle: 10
+      max-active: 20
+      max-wait: 60000
+      min-evictable-idle-time-millis: 300000
+      time-between-eviction-runs-millis: 60000
+      validation-query: SELECT 1
