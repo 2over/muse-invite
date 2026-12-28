@@ -1,43 +1,247 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muse 接力 · 邀请码互助池</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#f7f7f0;color:#173d33;font:16px/1.65 "Microsoft YaHei",sans-serif;max-width:1050px;padding:0 24px}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:25px 0;border-bottom:1px solid #ccd5ca}b{font-size:21px}span,small,footer,p{font-size:14px;color:#526b61}a{color:inherit;text-decoration:none}main,article{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}main{padding:64px 0}h1{font-size:clamp(38px,5vw,60px);line-height:1.24;letter-spacing:-2px;margin:20px 0}em{font-style:normal;color:#148257}h2{margin:0;font-size:22px}section{background:white;border:1px solid #dce2d7;padding:28px;border-radius:22px}#card{background:#133f33;color:white;position:relative;overflow:hidden;padding:32px}#card:after{content:"";position:absolute;right:-60px;top:-95px;width:190px;height:190px;border:20px double #2a584a;border-radius:50%;pointer-events:none}#card small,#card span{color:#c8ded4}#ticket{font:bold clamp(24px,3.5vw,36px) monospace;letter-spacing:2px;text-align:center;padding:34px 0;border-bottom:1px dashed #659181;margin-bottom:22px;overflow-wrap:anywhere}button,input{font:inherit;border:0;border-radius:12px;padding:13px;width:100%}button{background:#bafb83;color:#143d30;font-weight:bold;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.6}input{border:1px solid #bbcbbd;margin:16px 0 10px}#share button{background:#173f33;color:white}#feedback button{font-size:14px;background:#2d594c;color:white;margin-top:10px;padding:10px 2px}#feedback[hidden]{display:none}#tip{display:block;margin-top:12px;text-align:center}article{align-items:stretch;gap:20px}#recent{padding-top:14px}#recent div{border-top:1px solid #e1e6dd;padding:6px 0}details{margin:24px 0}summary{cursor:pointer}footer{border-top:1px solid #ccd5ca;padding:20px 0;font-size:12px}.pill{background:#e4efdb;border-radius:30px;padding:7px 14px;color:#216145}strong{font-size:22px}output{display:block;color:#23704f;margin-top:8px}
-@media(max-width:760px){main,article{grid-template-columns:1fr;gap:18px}main{padding:32px 0 18px}body{padding:0 16px}section,#card{padding:22px}header{padding:16px 0}b{font-size:18px}}
+main{padding-bottom:32px}
+#queues{border:0;padding:0;margin:20px 0 0;min-width:0}
+#queues legend{font-weight:bold;padding:0;margin-bottom:8px}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+[data-load="empty"]{--ink:#606c68;--tint:#eff1ed;--accent:#9ca9a2}
+[data-load="free"]{--ink:#186749;--tint:#e4f5e9;--accent:#38a674}
+[data-load="light"]{--ink:#1b6384;--tint:#e5f2fa;--accent:#499dcc}
+[data-load="busy"]{--ink:#875508;--tint:#fff2d6;--accent:#df9c32}
+[data-load="full"]{--ink:#a03d37;--tint:#ffe9e4;--accent:#df7163}
+.queue-option{position:relative;cursor:pointer;border-radius:18px;background:var(--tint);color:#173d33;transition:background .25s,box-shadow .2s,transform .2s}
+.queue-option input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}
+.queue-option:has(:checked){box-shadow:inset 0 0 0 2px var(--accent),0 4px 12px #173d3310}
+.queue-option:has(:focus-visible),#destination summary:focus-visible{outline:2px solid #173f33;outline-offset:3px}
+.queue-option:has(:disabled){cursor:default}
+.queue-option b{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.queue-option b::after{content:"";width:16px;height:16px;border-radius:50%;background:#ffffffa6;box-shadow:inset 0 0 0 1px #173d3340;transition:background .2s,box-shadow .2s}
+.queue-option:has(:checked) b::after{background:#173f33;box-shadow:none}
+.queue-option:has(:checked) b::before{content:"";position:absolute;right:19px;top:21px;width:7px;height:4px;border:solid white;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.load{color:var(--ink);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:bold;white-space:nowrap}
+.load::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);transition:background .25s}
+#choices label{display:grid;gap:5px;padding:14px}
+.meter{height:5px;background:#173d3314;border-radius:8px;overflow:hidden;margin:3px 0}
+.meter::after{content:"";display:block;height:100%;width:var(--usage);background:var(--accent);border-radius:inherit;transition:width .35s ease,background .25s}
+.queue-option small{font-size:13px;color:#445e54;font-variant-numeric:tabular-nums}
+#destination{position:relative;margin:0 0 10px}
+#destination summary{display:flex;align-items:center;gap:8px;padding:11px 13px;border-radius:12px;border:1px solid #bbcbbd;background:#fafcf9;transition:border-color .2s,background .2s}
+#destination summary::-webkit-details-marker{display:none}
+#destination summary .load{margin-left:auto}
+#destination summary::after{content:"";width:7px;height:7px;border:solid #315949;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+#destination[open] summary{border-color:#148257;background:#edf6ec}
+#destination[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#destinations{position:absolute;z-index:2;top:calc(100% + 6px);width:100%;padding:6px;border:1px solid #dce2d7;background:white;border-radius:16px;box-shadow:0 10px 30px #173d3324;display:grid;gap:5px;animation:open-menu .18s ease-out}
+#destination.above #destinations{top:auto;bottom:calc(100% + 6px)}
+#destinations label{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 12px;gap:2px 6px;border-radius:11px}
+#destinations b{font-size:15px;justify-content:flex-start}
+#destinations b::after,#destinations b::before{display:none}
+#destinations label:has(:checked) b::after{display:block;content:"✓";background:none;color:#173f33;line-height:1}
+#destinations small{grid-column:1/-1}
+@keyframes open-menu{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(hover:hover){.queue-option:not(:has(:disabled)):hover{transform:translateY(-2px)}.queue-option:not(:has(:checked,:disabled)):hover{box-shadow:inset 0 0 0 1px var(--accent),0 5px 12px #173d3312}#destination summary:hover{border-color:#148257}}
+@media(max-width:430px){#choices{gap:6px}#choices label{padding:10px 8px;border-radius:14px}#choices b{font-size:14px}#choices small{font-size:12px}#choices b::before{right:13px;top:15px}.queue-option b::after{width:14px;height:14px}}
+@media(prefers-reduced-motion:reduce){.queue-option,.queue-option *,.queue-option *::before,.queue-option *::after,#destination summary,#destination summary::after,#destinations{transition:none;animation:none}}
+.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;margin:0 0 32px;padding:0}
+.tips li{border-top:2px solid #b9d6bd;padding:14px 0 0}
+.tips span{display:inline-block;color:#216145;background:#e4efdb;border-radius:6px;padding:2px 8px;font-weight:bold;margin-right:8px;font-size:13px}
+.tips b{font-size:17px}
+.tips p{margin:8px 0 0}
+article{grid-template-columns:repeat(3,minmax(0,1fr))}
+#queue button{background:#e4efdb;color:#173f33}
+#queue output{font-weight:bold}
+@media(max-width:960px){article{grid-template-columns:1fr 1fr}#recent-section{grid-column:1/-1}}
+@media(max-width:760px){main,article,.tips{grid-template-columns:1fr;gap:18px}main{padding:32px 0 18px}body{padding:0 16px}section,#card{padding:22px}header{padding:16px 0}b{font-size:18px}.tips{gap:12px;margin-bottom:22px}}
 </style>
 <header><b>✳ Muse 接力</b><a href="#share" class="pill">＋ 分享邀请码</a></header>
 <main><div><span class="pill">纯公益互助 · 免费免登录</span><h1>领一个邀请码，<br><em>把机会传下去。</em></h1><p>在 Muse 里试用后，回来告诉大家结果。<br>每个码轮流发放，站长和大家一样排队。</p>
-<strong id="count">—</strong> 个空闲码　 · 　<strong id="success">—</strong> 次成功反馈</div>
-<section id="card"><div class="line"><b>Muse 邀请码</b><small id="timer">每次保留 3 分钟</small></div><div id="ticket">· · · · · ·</div><button id="claim">领取邀请码 →</button>
+<strong id="count">—</strong> 个空闲码　 · 　<strong id="success">—</strong> 次成功反馈
+<fieldset id="queues"><legend>选择领取队列</legend><div id="choices"></div></fieldset></div>
+<section id="card"><div class="line"><b id="card-title">Muse 邀请码</b><small id="timer">每次保留 3 分钟</small></div><div id="ticket">· · · · · ·</div><button id="claim" disabled>领取邀请码 →</button>
 <div id="feedback" class="line" hidden><button data-r="ok">兑换成功</button><button data-r="bad">码已失效</button><button data-r="skip">暂不使用</button></div>
 <small id="tip" role="status">正在查看码池…</small></section></main>
-<article><section id="share"><h2>分享你的邀请码</h2><form><input aria-label="邀请码" placeholder="4–12 位英文字母或数字" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required autocomplete="off"><button>放入互助池</button></form><output></output><small>只填写邀请码，请勿提交密码或验证码。</small></section>
-<section><div class="line"><h2>最近兑换成功</h2><span>已隐藏部分字符</span></div><div id="recent"></div></section></article>
-<details><summary>如何分配邀请码？</summary><p>新码从队尾开始排。每次发出队首符合条件的码，再将它移到队尾。正在保留的码会被临时跳过。所有码权重相同，分享和反馈都不会带来插队机会。同一浏览器会跳过自己提交的码和过去 24 小时领过的码。领取后保留 3 分钟，超时自动释放。</p><p>请仅在明确提示邀请码无效或用完时选择失效。连续两次失效反馈会暂停分发，加入或最近成功后 14 天无成功反馈的码也会退出。空闲数量包含你本人不能领取的码。</p></details>
+<ul class="tips" aria-label="邀请互助规则">
+  <li><b><span>Tip 1</span>按顺序领码</b>
+    <p>每个浏览器每小时最多领 10 次。系统会跳过你分享的码和过去 24 小时内领过的码。</p>
+  </li>
+  <li><b><span>Tip 2</span>及时兑换和反馈</b>
+    <p>领码后，请在 3 分钟内去 Muse 兑换并回来反馈。暂时用不上就点「暂不使用」，让下一位朋友领取。</p>
+  </li>
+  <li><b><span>Tip 3</span>分享给下一位</b>
+    <p>有可用的邀请码就分享出来吧！每个浏览器每小时最多分享 5 个码，新码会从队尾开始排。</p>
+  </li>
+</ul>
+<article><section id="share"><h2>分享你的邀请码</h2>
+  <form>
+    <input aria-label="邀请码" placeholder="4–12 位英文字母或数字" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required autocomplete="off">
+    <details id="destination">
+      <summary><span id="destination-name">选择分享队列</span><span class="load"></span></summary>
+      <div id="destinations" role="radiogroup" aria-label="分享至队列"></div>
+    </details>
+    <button>放入互助池</button>
+  </form>
+  <output></output><small>只填写邀请码，请勿提交密码或验证码。</small>
+</section>
+<section id="queue">
+  <h2>查询队列位置</h2>
+  <form>
+    <input aria-label="要查询的邀请码" placeholder="输入完整邀请码" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required autocomplete="off">
+    <button>查询位置</button>
+  </form>
+  <output role="status"></output>
+  <small>查询时显示所在队列的排名。保留中的码仍占位，领码时会暂时跳过。</small>
+</section>
+<section id="recent-section"><div class="line"><h2>最近兑换成功</h2><span>已隐藏部分字符</span></div><div id="recent"></div></section></article>
+<details><summary>如何分配邀请码？</summary><p>每个队列独立排队。新码从所选队列的队尾开始排，领取后移到同一队列的队尾。总数包含保留中的码，空闲数每 3 秒更新。同一浏览器一次只能保留一个码，领取后保留 3 分钟，超时自动释放。每小时的领取和分享上限由所有队列共用。</p><p>系统会跳过自己提交的码和过去 24 小时领过的码。请仅在明确提示邀请码无效或用完时选择失效。连续两次失效反馈会暂停分发，加入或最近成功后 14 天无成功反馈的码也会退出。</p></details>
 <footer>独立社区项目，与 Muse 或 Meta 无官方关联。兑换结果以应用内提示为准。<a href="#">回到顶部 ↑</a></footer>
 <script>
 const $=s=>document.querySelector(s),btn=$('#claim'),tip=$('#tip'),feed=$('#feedback')
-let current=null,until=0
+const queues=$('#queues'),choices=$('#choices'),destination=$('#destination'),destinations=$('#destinations')
+let current=null,until=0,refreshId=0
 async function api(path,data={}){
  const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(!res.ok)throw Error('服务暂不可用，请刷新页面')
  const out=await res.json();if(out.error)throw Error(out.error);return out
 }
+function selectQueue(id){
+ choices.querySelector('input[value="'+id+'"]').checked=true
+ $('#card-title').textContent='队列 '+id+' · 邀请码'
+}
+function queueLoad({total,free}){
+ if(!total)return ['empty','空队列']
+ if(!free)return ['full','全占用']
+ if(free===total)return ['free','空闲']
+ return free>total/2?['light','轻载']:['busy','繁忙']
+}
+function queueOption(id,name){
+ const label=document.createElement('label')
+ label.className='queue-option'
+ label.innerHTML='<input type="radio"><b></b><span class="load"></span><small></small>'
+ const radio=label.querySelector('input')
+ radio.name=name
+ radio.value=id
+ label.querySelector('b').textContent='队列 '+id
+ if(name==='queue'){
+  const meter=document.createElement('div')
+  meter.className='meter'
+  label.querySelector('small').before(meter)
+ }
+ return label
+}
+function updateDestination(){
+ const radio=destinations.querySelector('input:checked')
+ if(!radio)return
+ const label=radio.closest('label')
+ destination.dataset.load=label.dataset.load
+ $('#destination-name').textContent='分享到队列 '+radio.value
+ destination.querySelector('.load').textContent=label.querySelector('.load').textContent
+}
+function renderQueues(list){
+ if(!choices.children.length){
+  for(const q of list){
+   choices.append(queueOption(q.id,'queue'))
+   destinations.append(queueOption(q.id,'share-queue'))
+  }
+  selectQueue(list[0].id)
+  destinations.querySelector('input').checked=true
+  btn.disabled=false
+ }
+ list.forEach((q,i)=>{
+  const [state,text]=queueLoad(q)
+  for(const label of [choices.children[i],destinations.children[i]]){
+   label.dataset.load=state
+   label.querySelector('.load').textContent=text
+   label.querySelector('small').textContent='空闲 '+q.free+' / 共 '+q.total
+  }
+  choices.children[i].style.setProperty('--usage',q.total?100*(q.total-q.free)/q.total+'%':'0%')
+ })
+ updateDestination()
+}
+function closeDestination(){
+ destination.open=false
+ destination.querySelector('summary').focus()
+}
+destinations.onchange=updateDestination
+destinations.onclick=e=>{if(e.target.matches('input'))closeDestination()}
+destination.ontoggle=()=>{
+ if(!destination.open)return
+ const rect=destination.getBoundingClientRect()
+ const spaceBelow=window.innerHeight-rect.bottom
+ destination.classList.toggle('above',spaceBelow<destinations.offsetHeight+8 && rect.top>spaceBelow)
+}
+destination.onkeydown=e=>{
+ if(destination.open && (e.key==='Escape'||(e.key==='Enter'&&e.target.matches('input')))){
+  e.preventDefault()
+  closeDestination()
+ }
+}
+document.addEventListener('pointerdown',e=>{if(!destination.contains(e.target))destination.open=false})
+document.addEventListener('focusin',e=>{if(!destination.contains(e.target))destination.open=false})
+choices.onchange=e=>{
+ selectQueue(e.target.value)
+ tip.textContent='领码后请及时兑换'
+}
 async function refresh(){
+ const id=++refreshId
  try{const s=await api('status')
+ if(id!==refreshId)return
+ renderQueues(s.queues)
  $('#count').textContent=s.count;$('#success').textContent=s.success
  $('#recent').replaceChildren(...s.recent.map(code=>{let d=document.createElement('div');d.className='line';d.textContent=code;let t=document.createElement('span');t.textContent='✓ 用户反馈成功';d.append(t);return d}))
  if(!s.recent.length)$('#recent').textContent='还没有成功反馈，等第一位朋友来接力。'
  if(!current && tip.textContent==='正在查看码池…')tip.textContent=s.count?'领码后请及时兑换':'码池暂空，欢迎分享第一枚邀请码'
- }catch(e){tip.textContent=e.message}
+ }catch(e){if(id===refreshId&&!current)tip.textContent=e.message}
 }
-function clearClaim(msg){current=null;feed.hidden=true;btn.textContent='领取邀请码 →';$('#timer').textContent='每次保留 3 分钟';$('#ticket').textContent='· · · · · ·';tip.textContent=msg;refresh()}
+function clearClaim(msg){current=null;queues.disabled=false;feed.hidden=true;btn.textContent='领取邀请码 →';$('#timer').textContent='每次保留 3 分钟';$('#ticket').textContent='· · · · · ·';tip.textContent=msg;refresh()}
 btn.onclick=async()=>{
  if(current){try{await navigator.clipboard.writeText(current.code);tip.textContent='已复制，请去 Muse 兑换'}catch{tip.textContent='请长按或选中邀请码手动复制'}return}
+ const queue=Number(choices.querySelector('input:checked').value)
  btn.disabled=true
- try{current=await api('claim');until=Date.now()+current.left*1000;$('#ticket').textContent=current.code;feed.hidden=false;btn.textContent='复制邀请码';tip.textContent='兑换后请在倒计时结束前反馈';refresh()}catch(e){tip.textContent=e.message}finally{btn.disabled=false}
+ queues.disabled=true
+ try{
+  current=await api('claim',{queue})
+  selectQueue(current.queue)
+  until=Date.now()+current.left*1000
+  $('#ticket').textContent=current.code
+  feed.hidden=false
+  btn.textContent='复制邀请码'
+  tip.textContent=current.queue===queue?'兑换后请在倒计时结束前反馈':'请先完成队列 '+current.queue+' 的领取和反馈'
+  refresh()
+ }catch(e){tip.textContent=e.message;queues.disabled=false}finally{btn.disabled=false}
 }
 setInterval(()=>{if(current){const left=Math.ceil((until-Date.now())/1000);if(left<=0)clearClaim('保留时间已结束');else $('#timer').textContent='剩余 '+left+' 秒'}},500)
 feed.onclick=async e=>{if(!current||!e.target.dataset.r)return
 try{const r=await api('report',{ticket:current.ticket,result:e.target.dataset.r});clearClaim(r.message)}catch(err){tip.textContent=err.message}}
-$('form').onsubmit=async e=>{e.preventDefault();try{const r=await api('add',{code:$('input').value});$('output').textContent=r.message;$('input').value='';if(!current)tip.textContent='已更新，自己分享的码留给其他人';refresh()}catch(err){$('output').textContent=err.message}}
-refresh();setInterval(refresh,15000)
+$('#share form').onsubmit=async e=>{
+ e.preventDefault()
+ const input=$('#share input')
+ try{
+  const selected=destinations.querySelector('input:checked')
+  if(!selected)throw Error('请先选择分享队列')
+  const r=await api('add',{code:input.value,queue:Number(selected.value)})
+  $('#share output').textContent=r.message
+  input.value=''
+  refresh()
+ }catch(err){$('#share output').textContent=err.message}
+}
+const queueInput=$('#queue input'),queueResult=$('#queue output'),queueButton=$('#queue button')
+queueInput.oninput=()=>{queueResult.textContent=''}
+$('#queue form').onsubmit=async e=>{
+ e.preventDefault()
+ const code=queueInput.value
+ queueButton.disabled=true
+ queueResult.textContent='查询中…'
+ try{
+  const r=await api('queue',{code})
+  if(queueInput.value===code){
+   queueResult.textContent=r.message || `队列 ${r.queue} · 第 ${r.position} 位 / 共 ${r.total} 个码 · ${r.held?'保留中':'空闲'}`
+  }
+ }catch(err){
+  if(queueInput.value===code)queueResult.textContent=err.message
+ }finally{queueButton.disabled=false}
+}
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},3000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 </script></html>

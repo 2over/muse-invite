@@ -62,7 +62,7 @@ public final class Main implements ApplicationRunner {
                 }
                 h.set("Content-Type","text/html; charset=utf-8");
                 bytes=page;
-            } else if("POST".equals(e.getRequestMethod()) && path.matches("/(status|add|claim|report)")){
+            } else if("POST".equals(e.getRequestMethod()) && path.matches("/(status|add|claim|report|queue)")){
                 if(user==null || !"application/json".equalsIgnoreCase(e.getRequestHeaders().getFirst("Content-Type"))){
                     e.sendResponseHeaders(403,-1);
                     return;
