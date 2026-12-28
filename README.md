@@ -1,6 +1,6 @@
 # Muse 接力 · Java 公益版
 
-安装 JDK 17 和 Maven，用 IntelliJ IDEA 打开 pom.xml，等待 Maven 导入依赖。配置数据库后运行 muse.Main，浏览器访问 http://127.0.0.1:8766/ 。服务仅监听本机。
+安装 JDK 17 和 Maven，用 IntelliJ IDEA 打开 pom.xml，等待 Maven 导入依赖。配置数据库后运行 muse.Main。服务监听所有 IPv4 网卡，默认端口为 8766。本机访问 http://127.0.0.1:8766/ ，外部访问时使用服务器的 IP 地址和端口。
 
 ## 数据与迁移
 

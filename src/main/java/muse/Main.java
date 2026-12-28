@@ -102,7 +102,7 @@ public final class Main implements ApplicationRunner {
     public void run(ApplicationArguments args) throws IOException {
         int port=Integer.parseInt(System.getenv().getOrDefault("MUSE_PORT","8766"));
 
-        server=HttpServer.create(new InetSocketAddress("127.0.0.1",port),64);
+        server=HttpServer.create(new InetSocketAddress("0.0.0.0",port),64);
         server.createContext("/",this::handle);
         executor=Executors.newFixedThreadPool(8);
         server.setExecutor(executor);
