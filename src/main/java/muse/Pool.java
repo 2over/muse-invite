@@ -155,14 +155,21 @@ final class Pool {
 
     private JsonObject queuePosition(Connection c,String code,long now) throws SQLException {
         if(!code.matches("[A-Za-z0-9]{4,12}")) return message("error","请输入 4 至 12 位英文字母或数字");
-        String sql = "SELECT queue_id,rank_no,total,held FROM (SELECT code,queue_id, "
+        String sql = "SELECT c.queue_id,rank_no,total,held, "
+            + "(SELECT COUNT(*) FROM claims WHERE code=c.code AND result='ok') AS successes "
+            + "FROM codes c LEFT JOIN (SELECT code,queue_id, "
             + "ROW_NUMBER() OVER (PARTITION BY queue_id ORDER BY " + QUEUE_ORDER + ") AS rank_no, "
             + "COUNT(*) OVER (PARTITION BY queue_id) AS total, " + HELD + " AS held FROM codes WHERE " + ACTIVE
-            + ") ranked WHERE code=?";
+            + ") ranked ON ranked.code=c.code WHERE c.code=?";
         try(PreparedStatement p=prepare(c,sql,now-180,now-14*86400,code);
             ResultSet r=p.executeQuery()){
-            if(!r.next()) return message("message","该邀请码不在当前队列中，可能尚未收录、已暂停或已退出。");
+            if(!r.next()) return message("message","未找到该邀请码，请检查输入。");
             JsonObject out=new JsonObject();
+            out.addProperty("successes",r.getLong("successes"));
+            if(r.getObject("rank_no")==null){
+                out.addProperty("message","该邀请码已暂停分发或退出队列。");
+                return out;
+            }
             out.addProperty("queue",r.getInt("queue_id"));
             out.addProperty("position",r.getLong("rank_no"));
             out.addProperty("total",r.getLong("total"));
@@ -180,11 +187,13 @@ final class Pool {
         return rows==0?message("error","这个邀请码已收录，请勿重复提交"):message("message","已加入队列 "+queue+" 的队尾，谢谢分享！");
     }
 
-    private JsonObject allocation(String code,String ticket,long left,int queue){
+    private JsonObject allocation(Connection c,String code,String ticket,long left,int queue) throws SQLException {
         JsonObject out=message("code",code);
         out.addProperty("ticket",ticket);
         out.addProperty("left",left);
         out.addProperty("queue",queue);
+        out.addProperty("successes",Long.parseLong(scalar(c,
+            "SELECT COUNT(*) FROM claims WHERE code=? AND result='ok'",code)));
         return out;
     }
 
@@ -192,7 +201,7 @@ final class Pool {
         try(PreparedStatement p=prepare(c,"SELECT code,ticket,started,queue_id FROM claims JOIN codes USING(code)"
                 +" WHERE client=? AND started>? AND result IS NULL",user,now-180);
             ResultSet r=p.executeQuery()){
-            if(r.next()) return allocation(r.getString(1),r.getString(2),r.getLong(3)+180-now,r.getInt(4));
+            if(r.next()) return allocation(c,r.getString(1),r.getString(2),r.getLong(3)+180-now,r.getInt(4));
         }
         if(Integer.parseInt(scalar(c,"SELECT count(*) FROM claims WHERE client=? AND started>?",user,now-3600))>=10)
             return message("error","每小时最多领取 10 次，请稍后再试");
@@ -203,7 +212,7 @@ final class Pool {
         String ticket=UUID.randomUUID().toString();
         update(c,"UPDATE codes SET last=? WHERE code=?",nextPosition(c),code);
         update(c,"INSERT INTO claims(ticket,code,client,started) VALUES(?,?,?,?)",ticket,code,user,now);
-        return allocation(code,ticket,180,queue);
+        return allocation(c,code,ticket,180,queue);
     }
 
     private JsonObject report(Connection c,String user,String ticket,String result,long now) throws SQLException {

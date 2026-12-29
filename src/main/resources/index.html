@@ -51,6 +51,8 @@ main{padding-bottom:32px}
 article{grid-template-columns:repeat(3,minmax(0,1fr))}
 #queue button{background:#e4efdb;color:#173f33}
 #queue output{font-weight:bold}
+#usage{text-align:center;margin:-10px 0 14px}
+#queue output span{display:block;color:#23704f;font-size:16px}
 @media(max-width:960px){article{grid-template-columns:1fr 1fr}#recent-section{grid-column:1/-1}}
 @media(max-width:760px){main,article,.tips{grid-template-columns:1fr;gap:18px}main{padding:32px 0 18px}body{padding:0 16px}section,#card{padding:22px}header{padding:16px 0}b{font-size:18px}.tips{gap:12px;margin-bottom:22px}}
 </style>
@@ -58,7 +60,7 @@ article{grid-template-columns:repeat(3,minmax(0,1fr))}
 <main><div><span class="pill">纯公益互助 · 免费免登录</span><h1>领一个邀请码，<br><em>把机会传下去。</em></h1><p>在 Muse 里试用后，回来告诉大家结果。<br>每个码轮流发放，站长和大家一样排队。</p>
 <strong id="count">—</strong> 个空闲码　 · 　<strong id="success">—</strong> 次成功反馈
 <fieldset id="queues"><legend>选择领取队列</legend><div id="choices"></div></fieldset></div>
-<section id="card"><div class="line"><b id="card-title">Muse 邀请码</b><small id="timer">每次保留 3 分钟</small></div><div id="ticket">· · · · · ·</div><button id="claim" disabled>领取邀请码 →</button>
+<section id="card"><div class="line"><b id="card-title">Muse 邀请码</b><small id="timer">每次保留 3 分钟</small></div><div id="ticket">· · · · · ·</div><small id="usage" hidden></small><button id="claim" disabled>领取邀请码 →</button>
 <div id="feedback" class="line" hidden><button data-r="ok">兑换成功</button><button data-r="bad">码已失效</button><button data-r="skip">暂不使用</button></div>
 <small id="tip" role="status">正在查看码池…</small></section></main>
 <ul class="tips" aria-label="邀请互助规则">
@@ -84,13 +86,13 @@ article{grid-template-columns:repeat(3,minmax(0,1fr))}
   <output></output><small>只填写邀请码，请勿提交密码或验证码。</small>
 </section>
 <section id="queue">
-  <h2>查询队列位置</h2>
+  <h2>查询邀请码</h2>
   <form>
     <input aria-label="要查询的邀请码" placeholder="输入完整邀请码" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required autocomplete="off">
-    <button>查询位置</button>
+    <button>查询位置和使用次数</button>
   </form>
   <output role="status"></output>
-  <small>查询时显示所在队列的排名。保留中的码仍占位，领码时会暂时跳过。</small>
+  <small>使用次数按用户反馈「兑换成功」的次数统计。</small>
 </section>
 <section id="recent-section"><div class="line"><h2>最近兑换成功</h2><span>已隐藏部分字符</span></div><div id="recent"></div></section></article>
 <details><summary>如何分配邀请码？</summary><p>每个队列独立排队。新码从所选队列的队尾开始排，领取后移到同一队列的队尾。总数包含保留中的码，空闲数每 3 秒更新。同一浏览器一次只能保留一个码，领取后保留 3 分钟，超时自动释放。每小时的领取和分享上限由所有队列共用。</p><p>系统会跳过自己提交的码和过去 24 小时领过的码。请仅在明确提示邀请码无效或用完时选择失效。连续两次失效反馈会暂停分发，加入或最近成功后 14 天无成功反馈的码也会退出。</p></details>
@@ -193,7 +195,7 @@ async function refresh(){
  if(!current && tip.textContent==='正在查看码池…')tip.textContent=s.count?'领码后请及时兑换':'码池暂空，欢迎分享第一枚邀请码'
  }catch(e){if(id===refreshId&&!current)tip.textContent=e.message}
 }
-function clearClaim(msg){current=null;queues.disabled=false;feed.hidden=true;btn.textContent='领取邀请码 →';$('#timer').textContent='每次保留 3 分钟';$('#ticket').textContent='· · · · · ·';tip.textContent=msg;refresh()}
+function clearClaim(msg){current=null;queues.disabled=false;feed.hidden=true;$('#usage').hidden=true;btn.textContent='领取邀请码 →';$('#timer').textContent='每次保留 3 分钟';$('#ticket').textContent='· · · · · ·';tip.textContent=msg;refresh()}
 btn.onclick=async()=>{
  if(current){try{await navigator.clipboard.writeText(current.code);tip.textContent='已复制，请去 Muse 兑换'}catch{tip.textContent='请长按或选中邀请码手动复制'}return}
  const queue=Number(choices.querySelector('input:checked').value)
@@ -204,6 +206,8 @@ btn.onclick=async()=>{
   selectQueue(current.queue)
   until=Date.now()+current.left*1000
   $('#ticket').textContent=current.code
+  $('#usage').textContent=`累计成功反馈 ${current.successes} 次`
+  $('#usage').hidden=false
   feed.hidden=false
   btn.textContent='复制邀请码'
   tip.textContent=current.queue===queue?'兑换后请在倒计时结束前反馈':'请先完成队列 '+current.queue+' 的领取和反馈'
@@ -236,6 +240,11 @@ $('#queue form').onsubmit=async e=>{
   const r=await api('queue',{code})
   if(queueInput.value===code){
    queueResult.textContent=r.message || `队列 ${r.queue} · 第 ${r.position} 位 / 共 ${r.total} 个码 · ${r.held?'保留中':'空闲'}`
+   if(r.successes!==undefined){
+    const usage=document.createElement('span')
+    usage.textContent=`累计成功反馈 ${r.successes} 次`
+    queueResult.append(usage)
+   }
   }
  }catch(err){
   if(queueInput.value===code)queueResult.textContent=err.message
